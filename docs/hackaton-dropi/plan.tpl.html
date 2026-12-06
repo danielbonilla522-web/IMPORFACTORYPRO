@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan Hackatón Dropi</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plan de guerra, directo, primero la conclusión.
+   IDEA: la hoja de ruta de un despacho: días como paradas de una ruta hasta la meta del lunes 14.
+   PICTURE: la ruta de 9 días con sus paradas y la meta.
+   COLOUR and TYPE: marca GRUPO IMPOR (navy #0B1426, cian #00BFFF, verde #10B981); Montserrat + Open Sans.
+   LAYOUT: banda navy con la apuesta y la ruta; luego reglas, puntos, datos, textos para copiar, video, final, riesgos. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0B1426);--card:light-dark(#f6f9fc,#122039);--ink:light-dark(#0B1426,#eaf4ff);--soft:light-dark(#4a5b70,#B0E0FF);--line:light-dark(#dbe6f0,#22385c);--cyan:#00BFFF;--green:#10B981;--amber:#F59E0B;--red:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Open Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,system-ui,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}h2{font-size:clamp(22px,3vw,30px);font-weight:800;margin:0 0 10px}h3{font-size:17px}
+.band{padding:clamp(26px,4vw,56px) max(5vw,16px)}.wrap{max-width:1100px;margin:0 auto}
+.hero{background:#0B1426;color:#fff}.hero p{color:#B0E0FF;max-width:68ch}
+.do{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.do div{background:#122039;border:1px solid #22385c;border-radius:12px;padding:14px}.do b{display:block;color:var(--cyan);font:800 13px Montserrat,sans-serif;margin-bottom:4px}
+.route{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));margin-top:30px;position:relative}
+.route::before{content:"";position:absolute;left:5%;right:5%;top:22px;height:4px;background:linear-gradient(90deg,#00BFFF,#10B981);border-radius:2px}
+.stop{position:relative;text-align:center;padding:0 4px}.dot{width:22px;height:22px;border-radius:50%;background:#0B1426;border:4px solid var(--cyan);margin:12px auto 8px;position:relative}
+.stop.goal .dot{width:30px;height:30px;margin-top:8px;background:var(--green);border-color:#fff}.stop.now .dot{background:var(--cyan)}
+.stop .d{font:800 14px Montserrat,sans-serif;color:#fff}.stop .m{font-size:12px;color:#B0E0FF;line-height:1.35;margin-top:4px}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:2}}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--soft)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.w{display:flex;align-items:center;gap:8px}.w i{display:block;height:10px;border-radius:5px;background:var(--cyan)}
+ul{padding-left:20px}li{margin:6px 0}.note{font-size:14px;color:var(--soft)}
+.tx{border:1px solid var(--line);border-radius:12px;margin:14px 0;background:var(--card)}
+.txh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}.txh h3{flex:1}
+.cnt{font-size:13px;color:var(--green);font-weight:700;white-space:nowrap}
+pre{white-space:pre-wrap;margin:0;padding:14px;font:15px/1.55 "Open Sans",sans-serif}
+button{font:600 15px "Open Sans",sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--cyan);background:var(--cyan);color:#0B1426;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.flag{border-left:4px solid var(--amber);background:light-dark(#fff7e6,#2a2210);padding:10px 14px;border-radius:6px;margin:10px 0}
+.flag.r{border-left-color:var(--red);background:light-dark(#fdeeee,#2a1215)}
+a{color:light-dark(#0077b3,#00BFFF)}
+@media(max-width:760px){.do{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:minmax(0,1fr);gap:4px}.route::before{left:22px;right:auto;top:8px;bottom:8px;width:4px;height:auto}.stop{display:grid;grid-template-columns:44px minmax(0,1fr);text-align:left;align-items:start}.dot{margin:4px 0 0 11px}.stop.goal .dot{margin:0 0 0 7px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+  <h1>Hackatón Dropi: entramos con Ruta Ganadora</h1>
+  <p>Una sola entrega, desde la cuenta proveedora de Ecuador: un Artifact de Claude conectado al MCP de Dropi que elige, provincia por provincia, la transportadora que sí entrega. Con tus datos reales: con una transportadora 1 de cada 30 pedidos cae en novedad; con otra, 1 de cada 6. Premios: USD 2.700 y USD 1.400. Cierre: lunes 14 de diciembre, 12:00 m. hora Colombia y Ecuador (11:00 a.m. en CDMX).</p>
+  <div class="do">
+    <div><b>Hoy, domingo 6</b>Decide la cuenta (recomiendo Ecuador) e inscríbete en la Sección Hackathon de esa cuenta. Solo una inscripción por persona.</div>
+    <div><b>Hoy o mañana</b>Conecta el MCP en claude.ai → Configuración → Conectores → Agregar personalizado. Nombre: dropi-mcp. URL: https://mcp.dropi.co/mcp.</div>
+    <div><b>Lunes 7</b>Abre Ruta Ganadora y pulsa "Conectar mi Dropi en vivo". Con ese resultado ajusto cifras por provincia y textos.</div>
+  </div>
+  <div class="route" aria-label="Cronograma del 6 al 14 de diciembre">
+    <div class="stop now"><div class="dot"></div><div><div class="d">Dom 6</div><div class="m">Cuenta + inscripción + conector</div></div></div>
+    <div class="stop"><div class="dot"></div><div><div class="d">Lun 7</div><div class="m">Corrida en vivo; ajusto cifras</div></div></div>
+    <div class="stop"><div class="dot"></div><div><div class="d">Mar 8</div><div class="m">Video v1 y entrega completa v1</div></div></div>
+    <div class="stop"><div class="dot"></div><div><div class="d">Mié 9</div><div class="m">Bootcamp 7 p.m. (opcional); revisión vs rúbrica</div></div></div>
+    <div class="stop"><div class="dot"></div><div><div class="d">Jue 10</div><div class="m">Versión FINAL enviada (fija la hora de desempate)</div></div></div>
+    <div class="stop"><div class="dot"></div><div><div class="d">Vie 11</div><div class="m">Artifact público; probar enlace en incógnito</div></div></div>
+    <div class="stop"><div class="dot"></div><div><div class="d">Sáb 12</div><div class="m">Solo cambios que suban puntaje</div></div></div>
+    <div class="stop"><div class="dot"></div><div><div class="d">Dom 13</div><div class="m">Ensayo de la final, 2 veces</div></div></div>
+    <div class="stop goal"><div class="dot"></div><div><div class="d">Lun 14</div><div class="m">12:00 m. cierre · tarde finalistas · 7 p.m. final</div></div></div>
+  </div>
+</div></header>
+<nav class="scroll"><a href="#reglas">Reglas</a><a href="#puntos">Cómo sumamos</a><a href="#datos">Línea base</a><a href="#porque">Imporchat y WMS</a><a href="#textos">Textos</a><a href="#video">Video</a><a href="#final">Final</a><a href="#riesgos">Decisiones y riesgos</a></nav>
+
+<section class="band" id="reglas"><div class="wrap">
+  <h2>Las reglas que cambian el juego</h2>
+  <p class="note">Fuente: Términos y Condiciones de la Hackathon MCP, DROPI S.A.S., 4 de diciembre de 2026. Mandan sobre la landing y el live.</p>
+  <ul>
+    <li><b>Sin categorías y 2 premios</b> (num. 5 y 12): USD 2.700 y USD 1.400 brutos; con 20% de retención en Colombia quedan USD 2.160 y USD 1.120, pagados en la Wallet de la cuenta.</li>
+    <li><b>Una sola inscripción por persona</b> (num. 4 d, 15 b): participar con varias cuentas o inscripciones descalifica. Cada cuenta tiene una sola entrega, editable hasta el cierre.</li>
+    <li><b>Inscripción abierta hasta el cierre y sin cupos</b> (num. 5 y 7): pero la entrega debe estar completa antes de las 12:00 m. del 14.</li>
+    <li><b>Cesión total y exclusiva</b> de los derechos patrimoniales del caso, video incluido (num. 13). Por eso no entregamos Imporchat ni el WMS.</li>
+    <li><b>Prohibido perfilar compradores</b> o crear con datos del MCP bases de datos o plataformas paralelas (num. 14 h). Ruta Ganadora decide por zona y transportadora, nunca por persona.</li>
+    <li><b>Prohibido crear órdenes de prueba</b> (num. 14 f). Ruta Ganadora es solo lectura.</li>
+    <li><b>Se califica con lo entregado, el video y su transcripción</b>; la solución no se ejecuta en la evaluación (num. 8.3 c). Dropi puede cruzar lo declarado con los registros del MCP (8.3 g): hay que usarlo de verdad antes de entregar.</li>
+    <li><b>Filtro con IA de preguntas sí/no</b>, cada "sí" debe apoyarse en algo escrito; mínimo 50 puntos; 15 semifinalistas; el equipo de Dropi elige 5 finalistas; jurado en vivo el 14 a las 7 p.m. (num. 10). Texto oculto dirigido a la IA descalifica.</li>
+    <li><b>Desempate</b>: gana la entrega completa recibida primero, según la hora de su última versión (num. 10.6). Por eso cerramos la versión final el jueves 10 y no la tocamos sin una razón fuerte.</li>
+  </ul>
+</div></section>
+
+<section class="band" id="puntos" style="padding-top:0"><div class="wrap">
+  <h2>Cómo sumamos cada punto</h2>
+  <table class="stack"><thead><tr><th>Criterio</th><th>Peso</th><th>Lo que el filtro busca</th><th>Dónde lo respondemos</th></tr></thead><tbody>
+    <tr><td><b>Impacto en órdenes entregadas</b></td><td><span class="w"><i style="width:105px"></i>35%</span></td><td>Cifra de partida, cifra esperada, cómo lleva a más entregas, cálculo y supuestos.</td><td>P1 completa: 79,2% → 81,0%, +186 entregas/mes, fórmula y 3 supuestos. KPI en vivo en el Artifact.</td></tr>
+    <tr><td><b>Problema operativo real</b></td><td><span class="w"><i style="width:60px"></i>20%</span></td><td>Problema concreto de tu propia operación en Dropi, y que lo resuelva.</td><td>P2: 54.696 pedidos propios; 1 de cada 30 vs 1 de cada 6 en novedad.</td></tr>
+    <tr><td><b>Innovación</b></td><td><span class="w"><i style="width:60px"></i>20%</span></td><td>Originalidad del enfoque.</td><td>P3: actúa antes de despachar; efectividad real con novedades; suavizado; valor esperado. La mayoría hará radares de novedades.</td></tr>
+    <tr><td><b>IA + MCP</b></td><td><span class="w"><i style="width:45px"></i>15%</span></td><td>Qué tan bien usa los datos y funciones del MCP.</td><td>P4: list_statuses, list_orders, list_carriers, quote_shipping. El Artifact llama el MCP en vivo con tu sesión.</td></tr>
+    <tr><td><b>Viabilidad y demo</b></td><td><span class="w"><i style="width:30px"></i>10%</span></td><td>Viable, claro y demostrado.</td><td>P5 + video de 60 s + enlace que funciona + "qué es real y qué es simulado".</td></tr>
+  </tbody></table>
+</div></section>
+
+<section class="band" id="datos" style="padding-top:0"><div class="wrap">
+  <h2>Línea base real: la transportadora sí importa</h2>
+  <p class="note">IMPORSHOP proveedor Ecuador, pedidos creados del 2026-09-01 al 2026-11-30 (sync de Dropi en Imporchat, consultado hoy). 54.696 pedidos, 6.251 cancelados. Efectividad real = entregadas ÷ (entregadas + devoluciones + novedades abiertas).</p>
+  <div style="overflow-x:auto"><table><thead><tr><th>Transportadora</th><th class="n">Pedidos</th><th class="n">Entregadas</th><th class="n">Devoluciones</th><th class="n">Novedades abiertas</th><th class="n">Efectividad real</th><th class="n">Cae en novedad</th></tr></thead><tbody>
+    <tr><td>SERVIENTREGA</td><td class="n">27.816</td><td class="n">12.457</td><td class="n">1.475</td><td class="n">481</td><td class="n"><b>86,4%</b></td><td class="n">1 de cada 30</td></tr>
+    <tr><td>GINTRACOM</td><td class="n">20.596</td><td class="n">9.294</td><td class="n">1.542</td><td class="n">2.038</td><td class="n"><b>72,2%</b></td><td class="n">1 de cada 6</td></tr>
+    <tr><td>LAARCOURIER</td><td class="n">4.267</td><td class="n">1.854</td><td class="n">217</td><td class="n">410</td><td class="n"><b>74,7%</b></td><td class="n">1 de cada 6</td></tr>
+    <tr><td>VELOCES</td><td class="n">1.425</td><td class="n">665</td><td class="n">37</td><td class="n">119</td><td class="n"><b>81,0%</b></td><td class="n">1 de cada 7</td></tr>
+    <tr><td>URBANO</td><td class="n">592</td><td class="n">146</td><td class="n">50</td><td class="n">46</td><td class="n"><b>60,3%</b></td><td class="n">1 de cada 5</td></tr>
+    <tr><td><b>Total</b></td><td class="n"><b>54.696</b></td><td class="n"><b>24.416</b></td><td class="n"><b>3.321</b></td><td class="n"><b>3.094</b></td><td class="n"><b>79,2%</b></td><td class="n">1 de cada 10</td></tr>
+  </tbody></table></div>
+  <div class="flag">Ojo: parte de la diferencia puede ser geografía (una transportadora puede ir más a zonas difíciles). Por eso el escenario prudente atribuye solo la mitad a la transportadora, y la corrida en vivo por provincia lo separa.</div>
+  <p>Escenarios con la lógica del Artifact: prudente (50% movible, 50% atribuible) <b>79,2% → 81,0%, +186 entregas/mes</b>; base (50% movible, 100% atribuible) <b>82,8%, +373/mes</b>; techo (todo movible y atribuible) 86,4%, +745/mes. En la entrega usamos el prudente.</p>
+  <p><a href="https://claude.ai/artifact/RdFnz42KCSNQAEmmWvQkeR">Abrir Ruta Ganadora</a> (privado hasta que lo compartas).</p>
+</div></section>
+
+<section class="band" id="porque" style="padding-top:0"><div class="wrap">
+  <h2>Por qué no entregamos Imporchat ni el WMS, y cómo sí los usamos</h2>
+  <ul>
+    <li><b>Propiedad intelectual:</b> al entregar cedes a Dropi, de forma total y exclusiva, los derechos patrimoniales del caso (num. 13). Si el caso es Imporchat o el WMS, eso es lo que cedes.</li>
+    <li><b>Encaje con la rúbrica:</b> el reto pide una solución construida con IA y el MCP de Dropi. Imporchat y el WMS existían antes y no nacen del MCP: pierden en el 15% de IA + MCP y en innovación.</li>
+    <li><b>Regla 14 h:</b> prohibido crear con datos del MCP plataformas paralelas o bases de compradores. Un CRM o WMS alimentado por el MCP queda cerca de esa línea.</li>
+    <li><b>Cómo sí suman:</b> la línea base salió del sync de Dropi en Imporchat. Y después del concurso la idea se puede llevar a Imporchat o Imporsuit: las ideas y métodos no son de protección exclusiva (num. 13), pero con código nuevo, no el entregado.</li>
+  </ul>
+</div></section>
+
+<section class="band" id="textos" style="padding-top:0"><div class="wrap">
+  <h2>Textos listos para pegar</h2>
+  <p class="note">Cada bloque ya cumple su límite. Las cifras por provincia se actualizan después de la corrida en vivo del lunes.</p>
+  {{TEXTOS}}
+  <div class="flag">Las 4 casillas obligatorias: (i) mi entrega no muestra datos de compradores, llaves ni accesos; (ii) indiqué qué funciona de verdad y qué está simulado; (iii) puedo presentar en vivo el 14 de diciembre a las 7:00 p.m. hora Colombia; (iv) acepto las reglas y autorizo a Dropi a usar mi video y mi solución. Más el WhatsApp de contacto.</div>
+</div></section>
+
+<section class="band" id="video" style="padding-top:0"><div class="wrap">
+  <h2>Video de 60 segundos</h2>
+  <p class="note">Se califica la idea, no la producción. MP4 o MOV, máx. 1080p y 200 MB, en español, sin música con derechos. Graba la pantalla del Artifact con tu voz. Unas 140 palabras: cerca de 56 segundos.</p>
+  <table class="stack"><thead><tr><th>Tiempo</th><th>En pantalla</th><th>Voz</th></tr></thead><tbody>{{VIDEO}}</tbody></table>
+</div></section>
+
+<section class="band" id="final" style="padding-top:0"><div class="wrap">
+  <h2>Si quedamos finalistas: 5 minutos que ganan</h2>
+  <p class="note">Dropi avisa la tarde del 14 por WhatsApp y correo, con el tiempo exacto (igual para todos). Se califica con la misma rúbrica.</p>
+  <table class="stack"><thead><tr><th>Minuto</th><th>Qué pasa</th></tr></thead><tbody>
+    <tr><td>0:00–0:30</td><td>El dato: 1 de cada 30 contra 1 de cada 6. Mismos productos, mismo país.</td></tr>
+    <tr><td>0:30–3:00</td><td>Demo en vivo: conectar, leer pedidos, tablero por provincia, la ★, qué cambiar, pedidos por despachar.</td></tr>
+    <tr><td>3:00–4:00</td><td>Impacto y cálculo; mover un supuesto en vivo y ver cómo cambia la cifra.</td></tr>
+    <tr><td>4:00–4:40</td><td>Confianza: solo lectura, no perfila compradores, una persona aprueba cada cambio.</td></tr>
+    <tr><td>4:40–5:00</td><td>Cierre: "Ruta Ganadora: la transportadora que sí entrega".</td></tr>
+  </tbody></table>
+  <div class="flag">Plan B: guarda el JSON de la corrida del día anterior. Si el MCP no responde en vivo, lo pegas en "Pegar resultado de Claude" y lo dices en voz alta.</div>
+</div></section>
+
+<section class="band" id="riesgos" style="padding-top:0"><div class="wrap">
+  <h2>Decisiones tuyas y riesgos</h2>
+  <ul>
+    <li><b>Cuenta:</b> recomiendo Ecuador (54.696 pedidos en 90 días: la cifra más fuerte). Tu captura era de app.dropi.mx: si ya te inscribiste en México, la herramienta sirve igual, pero la línea base se rehace con esa cuenta (la tienda Global Outlet Mx tuvo solo 59 pedidos en el trimestre).</li>
+    <li><b>Nombres de transportadoras:</b> los dejé en la entrega porque dan credibilidad y son tus datos. Si prefieres no exponerlas, cambio a "Transportadora A, B, C".</li>
+    <li><b>Volumen visible:</b> el Artifact muestra el volumen de tu cuenta. Si lo compartes público, cualquiera con el enlace lo ve. Puedo dejar solo porcentajes.</li>
+    <li><b>Segunda entrega (WMS México):</b> solo si otra persona, con su propia cuenta Dropi, hace y firma su propio caso. Tú no puedes entregar dos.</li>
+  </ul>
+  <div class="flag r"><b>Riesgo técnico:</b> los nombres de herramientas del MCP (list_orders, list_statuses) salen del proyecto público de otro participante, no de documentación oficial. Si cambian, el modo en vivo avisa y queda el camino del prompt, donde Claude usa las herramientas reales. Lo confirmamos en cuanto conectes dropi-mcp.</div>
+  <div class="flag r"><b>"Funciona hoy" tiene que ser verdad:</b> antes de enviar, corre la herramienta en vivo al menos una vez con tu cuenta. Dropi puede verificarlo en los registros del MCP.</div>
+</div></section>
+
+<script>
+{
+for(const b of document.querySelectorAll('button[data-t]'))b.addEventListener('click',async()=>{const t=document.getElementById(b.dataset.t).textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copiado'}catch(e){b.textContent='Selecciona y copia'}setTimeout(()=>{b.textContent='Copiar'},2000)});
+}
+</script>
+</body>
+</html>
