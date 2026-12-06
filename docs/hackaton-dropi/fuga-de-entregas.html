@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fuga de Entregas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta de operación de un dropshipper, clara y directa, sin rodeos.
+   IDEA: un detector de fugas: primero dice POR DÓNDE se te van las entregas (producto, ciudad o transportadora) y después QUÉ cerrar.
+   PICTURE: tres barras de diagnóstico y el semáforo de productos; debajo el mapa ciudad × transportadora.
+   COLOUR and TYPE: marca GRUPO IMPOR: navy #0B1426, cian #00BFFF, verde #10B981, ámbar #F59E0B; Montserrat + Open Sans.
+   LAYOUT: banda navy con el resultado, diagnóstico, productos, mapa, qué cambiar, supuestos y conexión. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f9fc,#0B1426);--card:light-dark(#fff,#122039);--ink:light-dark(#0B1426,#eaf4ff);--soft:light-dark(#4a5b70,#B0E0FF);--line:light-dark(#dbe6f0,#22385c);--navy:#0B1426;--mid:#162A4A;--cyan:#00BFFF;--green:#10B981;--red:#e5484d;--amber:#F59E0B}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Open Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,system-ui,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}h2{font-size:clamp(22px,3vw,30px);font-weight:800;margin-bottom:6px}h3{font-size:19px;margin-bottom:6px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--navy);color:#fff}.hero p{color:#B0E0FF;max-width:64ch;margin:10px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.chip{border:1px solid #2b4a78;border-radius:999px;padding:4px 12px;font-size:13px;color:#B0E0FF}
+.chip b{color:#fff}.chip.live{border-color:var(--green);color:#9ff0cf}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;align-items:center}
+button,.btn{font:600 15px "Open Sans",sans-serif;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.hero button{background:#162A4A;color:#fff;border-color:#2b4a78}.hero button.on{background:var(--cyan);color:var(--navy);border-color:var(--cyan)}
+button.pri{background:var(--cyan);color:var(--navy);border-color:var(--cyan)}
+.kpis{display:grid;grid-template-columns:minmax(0,1.75fr) repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}
+.kpi{background:#122039;border:1px solid #22385c;border-radius:14px;padding:16px}
+.kpi .v{font:800 clamp(24px,3.1vw,40px)/1.05 Montserrat,sans-serif;color:#fff;white-space:nowrap}.kpi .v em{font-style:normal;color:var(--cyan)}
+.kpi .l{font-size:13px;color:#B0E0FF;margin-top:6px}
+.note{font-size:13px;color:var(--soft)}.hero .note{color:#8899AA;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px);margin-top:16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--soft);font-weight:700}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.verdict{font:800 clamp(20px,2.4vw,26px)/1.2 Montserrat,sans-serif;margin:4px 0 14px;text-wrap:balance}.verdict em{font-style:normal;color:var(--cyan)}
+.diag{display:grid;gap:12px}.drow{display:grid;grid-template-columns:150px minmax(0,1fr) 150px;gap:6px 14px;align-items:center}
+.diag .lab{font-weight:700}.diag .lab small{display:block;font-weight:400;color:var(--soft);font-size:12px}
+.diag .trk{height:22px;border-radius:6px;background:light-dark(#e8f4fd,#0e1a30);overflow:hidden}.diag .trk i{display:block;height:100%;background:var(--cyan);border-radius:6px;min-width:3px}
+.diag .trk.top i{background:var(--green)}.diag .val{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.st{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.st.g{background:#d6f5e9;color:#0b5c40}.st.y{background:#fff1c7;color:#6b4a00}.st.r{background:#fde0e0;color:#8f1d22}.st.low{background:light-dark(#eef2f6,#1b2b47);color:var(--soft)}
+.heat td.c{text-align:center;min-width:96px;border:2px solid var(--bg);border-radius:8px;font-variant-numeric:tabular-nums;position:relative}
+.heat td.c b{display:block;font:800 17px Montserrat,sans-serif}.heat td.c small{font-size:12px;opacity:.85}
+.heat td.c.best{outline:3px solid var(--navy);outline-offset:-3px}:root[data-theme=dark] .heat td.c.best{outline-color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .heat td.c.best{outline-color:#fff}}
+.heat td.c.low{opacity:.45}.heat td.z{font-weight:700;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:10px;font-size:13px;color:var(--soft)}
+.ramp{width:160px;height:10px;border-radius:5px;background:linear-gradient(90deg,#f4a6a6,#ffe08a,#9fe6c9,#00BFFF)}
+.up{color:var(--green);font-weight:700}.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:light-dark(#e8f4fd,#162A4A);color:var(--ink)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+label.f{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+label.chk{display:inline-flex;gap:8px;align-items:center;font-size:14px;min-height:44px}label.chk input{width:20px;height:20px}
+input,select,textarea{font:16px "Open Sans",sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:light-dark(#FFF9E0,#0e1a30);color:var(--ink);width:100%}
+textarea{min-height:160px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.log{font:13px/1.5 ui-monospace,Menlo,monospace;background:light-dark(#0B1426,#07101f);color:#B0E0FF;border-radius:10px;padding:12px;max-height:220px;overflow:auto;white-space:pre-wrap;margin-top:10px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;background:var(--cyan);transition:width .3s}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+.warn{border-left:4px solid var(--amber);padding:8px 12px;background:light-dark(#fff7e6,#2a2210);border-radius:6px;font-size:14px;margin-top:12px}
+.ok{border-left:4px solid var(--green)}.err{border-left-color:var(--red);background:light-dark(#fdeeee,#2a1215)}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+ul.rules{margin:8px 0 0;padding-left:20px}ul.rules li{margin:4px 0}
+footer{font-size:14px;color:var(--soft)}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis .kpi:first-child{grid-column:1/-1}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.drow{grid-template-columns:minmax(0,1fr) 120px}.drow .val{order:2}.drow .trk{grid-column:1/-1;order:3}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}label.f{grid-template-columns:minmax(0,1fr) 96px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+  <h1>Fuga de Entregas</h1>
+  <p>La IA lee tus pedidos de Dropi y encuentra por dónde se te caen las entregas: por producto, por ciudad o por transportadora. Después te dice qué cambiar. Solo lectura: no crea ni cambia pedidos.</p>
+  <div class="chips"><span class="chip" id="chSrc"></span><span class="chip" id="chPer"></span><span class="chip" id="chVol"></span></div>
+  <div class="btns">
+    <button id="bReal" class="on">Mi tienda (datos reales)</button>
+    <button id="bLive">Conectar mi Dropi en vivo</button>
+    <button id="bPaste">Pegar resultado de Claude</button>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="v" id="kEf">–</div><div class="l">Efectividad real hoy → con los cambios</div></div>
+    <div class="kpi"><div class="v" id="kEx">–</div><div class="l">Pedidos entregados extra por mes</div></div>
+    <div class="kpi"><div class="v" id="kNv">–</div><div class="l">Devoluciones evitadas por mes</div></div>
+    <div class="kpi"><div class="v" id="kUt">–</div><div class="l">Utilidad extra por mes (con tus supuestos)</div></div>
+  </div>
+  <p class="note" id="kNote"></p>
+</div></header>
+
+<section class="band"><div class="wrap">
+  <h2>¿Por dónde se te caen las entregas?</h2>
+  <p class="note">Efectividad real = entregadas ÷ (entregadas + devoluciones + novedades abiertas). Cada barra mide cuántas entregas recuperas al mes si corriges esa palanca. Al lado, la distancia entre lo mejor y lo peor de esa palanca.</p>
+  <div class="card"><p class="verdict" id="verdict"></p><div class="diag" id="diag"></div></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Tus productos</h2>
+  <p class="note">Valor por pedido despachado = probabilidad de entrega × utilidad − flete − probabilidad de devolución × flete de vuelta. Un producto en rojo pierde entregas aunque cambies de transportadora.</p>
+  <div class="card scroll"><table class="stack" id="prods"></table>
+    <div class="legend"><span class="st g">Escalar</span><span>entrega igual o mejor que tu promedio</span><span class="st y">Vigilar</span><span>hasta 5 puntos abajo</span><span class="st r">Frenar</span><span>5 puntos o más abajo</span>
+      <label class="chk"><input type="checkbox" id="mask"> Ocultar nombres de producto</label>
+      <label style="display:flex;gap:8px;align-items:center">Productos <select id="pMax" style="width:auto"><option value="10">10</option><option value="999">todos</option></select></label></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Ciudad × transportadora</h2>
+  <p class="note">La estrella marca la ruta ganadora de cada ciudad: la de mayor valor esperado entre las que tienen pedidos suficientes. Gris: pocos datos para decidir.</p>
+  <div class="card scroll"><table class="heat" id="heat"></table>
+    <div class="legend"><span>Menos entrega</span><span class="ramp"></span><span>Más entrega</span><span>★ ruta ganadora</span>
+      <label style="display:flex;gap:8px;align-items:center">Zonas <select id="zMax" style="width:auto"><option value="13">13</option><option value="25">25</option><option value="999">todas</option></select></label></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Qué cambiar</h2>
+  <p class="note">Ordenado por entregas recuperadas. Solo recomienda cambios que suben entregas y utilidad a la vez. El cambio lo aprueba y lo hace una persona.</p>
+  <div class="card"><table class="stack" id="recs"></table>
+    <div class="btns" style="margin-top:12px"><button id="bCopy">Copiar resumen para el equipo</button><span class="note" id="copyMsg" role="status"></span></div>
+  </div>
+  <div class="card" id="pendBox" hidden><h3>Pedidos por despachar que conviene revisar</h3><p class="note">Pedidos aún sin despachar con una ruta mejor en su ciudad o con un producto en rojo. Sin datos del comprador.</p><table class="stack" id="pend"></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid2">
+  <div class="card"><h3>Supuestos (edítalos)</h3>
+    <label class="f">Utilidad por pedido entregado, antes de flete (USD)<input id="pU" type="number" step="0.5" value="20"></label>
+    <label class="f">Costo de una devolución: flete de vuelta (USD)<input id="pD" type="number" step="0.5" value="7"></label>
+    <label class="f">% del volumen que de verdad se puede mover<input id="pM" type="number" step="5" value="50"></label>
+    <label class="f">% de la diferencia que se atribuye a la transportadora<input id="pA" type="number" step="5" value="50"></label>
+    <label class="f">Mínimo de pedidos para confiar<input id="pN" type="number" step="5" value="30"></label>
+    <label class="f">Suavizado (pedidos del promedio)<input id="pS" type="number" step="5" value="20"></label>
+    <div id="fletes"></div>
+  </div>
+  <div class="card"><h3>Cómo se calcula</h3>
+    <ul class="rules">
+      <li>Suavizado: p = (entregadas + S × promedio) ÷ (resueltos + S). Productos y ciudades se mezclan con el promedio de tu tienda; cada celda ciudad × transportadora, con el promedio de esa transportadora. Así un grupo con pocos pedidos no engaña.</li>
+      <li>Producto o ciudad en rojo: tiene el mínimo de pedidos y entrega 5 puntos o más por debajo de tu promedio. Entregas extra = resueltos × % movible × (efectividad de tus grupos en verde − la suya).</li>
+      <li>Transportadora: entregas extra = pedidos de la ciudad × % movible × % atribuible × (p ganadora − p actual).</li>
+      <li>Las tres palancas se suman y se dividen entre los meses leídos. Es una estimación: el desempeño pasado no garantiza el futuro.</li>
+    </ul>
+    <p class="note">Escenario prudente por defecto: solo la mitad del volumen se puede mover, y en transportadora solo la mitad de la diferencia se le atribuye a ella (el resto puede ser la ciudad).</p>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="liveSec" hidden><div class="wrap"><div class="card">
+  <h3>Conexión en vivo con el MCP de Dropi</h3>
+  <p class="note">Usa tu conector <b>dropi-mcp</b> (claude.ai → Configuración → Conectores → URL https://mcp.dropi.co/mcp). La página llama solo dos herramientas de lectura: list_statuses y list_orders. Nada se guarda.</p>
+  <div class="grid2">
+    <label class="f">Periodo a leer<select id="lDays"><option value="30">30 días</option><option value="60" selected>60 días</option><option value="90">90 días</option></select></label>
+    <label class="f">Agrupar por<select id="lZone"><option value="city">Ciudad</option><option value="dep">Departamento / provincia</option></select></label>
+  </div>
+  <div class="btns"><button class="pri" id="lGo">Leer mis pedidos</button><button id="lStop" disabled>Detener y calcular</button></div>
+  <div class="bar"><i id="lBar"></i></div>
+  <details style="margin-top:10px"><summary>Avanzado: entrada de list_orders</summary><p class="note">Se arma sola desde el esquema de la herramienta. Si tu cuenta usa otros nombres de campo, corrígelos aquí.</p><textarea id="lIn" spellcheck="false"></textarea></details>
+  <div class="log" id="lLog" aria-live="polite"></div>
+</div></div></section>
+
+<section class="band" style="padding-top:0" id="pasteSec" hidden><div class="wrap"><div class="card">
+  <h3>Pegar el resultado de Claude</h3>
+  <p class="note">Abre Claude con el conector dropi-mcp, pega el prompt y luego pega aquí el JSON que te devuelva. También acepta una lista de pedidos.</p>
+  <div class="btns"><button id="bPrompt">Copiar prompt para Claude</button><span class="note" id="promptMsg" role="status"></span></div>
+  <textarea id="pasteIn" spellcheck="false" placeholder='{"periodo":{"desde":"2026-10-01","hasta":"2026-11-30"},"filas":[{"zona":"QUITO","transportadora":"GINTRACOM","entregadas":35,"devoluciones":15,"novedades":0,"en_curso":4}],"productos":[{"producto":"PRODUCTO A","entregadas":130,"devoluciones":130,"novedades":0,"en_curso":10}]}'></textarea>
+  <div class="btns"><button class="pri" id="bUse">Usar estos datos</button></div><div id="pasteMsg"></div>
+</div></div></section>
+
+<footer class="band"><div class="wrap">
+  <h3>Qué funciona hoy y qué no hace</h3>
+  <ul class="rules">
+    <li><b>Funciona hoy:</b> lectura en vivo con el MCP de Dropi, el diagnóstico por producto, ciudad y transportadora, la recomendación y el cálculo de impacto. También el camino con Claude: prompt → JSON → esta página.</li>
+    <li><b>Datos reales:</b> la vista "Mi tienda" son cifras agregadas de mi tienda de dropshipping en Ecuador (pedidos creados del 1-sep al 30-nov-2026), sin datos de compradores. Por ciudad van las 12 con más pedidos; las demás van juntas en "Resto del país".</li>
+    <li><b>No hace:</b> no crea ni modifica pedidos, no perfila compradores (decide por producto, ciudad y transportadora, nunca por persona) y no guarda ninguna base de datos.</li>
+  </ul>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const nf=(x,d=0)=>Number(x).toLocaleString('es-EC',{maximumFractionDigits:d,minimumFractionDigits:d});
+const pc=x=>nf(x*100,1)+'%';
+const usd=x=>(x<0?'−':'')+'$'+nf(Math.abs(x),2);
+const SERVER='dropi-mcp';
+
+// Datos reales agregados de mi tienda dropshipper en Ecuador. Pedidos creados del 2026-09-01 al 2026-11-30:
+// 3.588 pedidos, 950 cancelados antes de despachar, 2.266 resueltos (1.447 entregados, 797 devoluciones, 22 novedades abiertas).
+// zc: [ciudad, transportadora, entregadas, devoluciones, novedades, en curso]. pr: [producto, entregadas, devoluciones, novedades, en curso].
+const REAL={label:'Mi tienda · datos reales',kind:'real',desde:'2026-09-01',hasta:'2026-11-30',days:91,extra:'3.588 pedidos · 950 cancelados antes de despachar',
+ zc:[["GUAYAQUIL","LAARCOURIER",121,64,0,0],["GUAYAQUIL","GINTRACOM",39,26,0,0],["GUAYAQUIL","SERVIENTREGA",37,26,0,0],["QUITO","LAARCOURIER",110,53,0,0],["QUITO","GINTRACOM",35,15,0,0],["QUITO","SERVIENTREGA",18,16,0,0],["CUENCA","LAARCOURIER",47,18,0,0],["CUENCA","GINTRACOM",6,4,0,0],["CUENCA","SERVIENTREGA",9,4,0,0],["SANTO DOMINGO","LAARCOURIER",17,9,0,0],["SANTO DOMINGO","GINTRACOM",13,5,0,0],["SANTO DOMINGO","SERVIENTREGA",3,4,0,0],["MACHALA","LAARCOURIER",22,5,0,0],["MACHALA","GINTRACOM",14,6,0,0],["MACHALA","SERVIENTREGA",4,2,0,0],["MANTA","LAARCOURIER",12,8,0,0],["MANTA","GINTRACOM",7,0,0,0],["MANTA","SERVIENTREGA",5,2,0,0],["PORTOVIEJO","LAARCOURIER",22,5,0,0],["PORTOVIEJO","GINTRACOM",5,3,0,0],["PORTOVIEJO","SERVIENTREGA",5,3,0,0],["AMBATO","LAARCOURIER",22,11,0,0],["AMBATO","GINTRACOM",7,2,0,0],["AMBATO","SERVIENTREGA",4,4,0,0],["RIOBAMBA","LAARCOURIER",19,7,0,0],["RIOBAMBA","GINTRACOM",3,2,0,0],["RIOBAMBA","SERVIENTREGA",5,4,0,0],["ESMERALDAS","LAARCOURIER",11,6,0,0],["ESMERALDAS","GINTRACOM",16,3,0,0],["ESMERALDAS","SERVIENTREGA",3,11,0,0],["LATACUNGA","LAARCOURIER",7,5,0,0],["LATACUNGA","GINTRACOM",2,1,0,0],["LATACUNGA","SERVIENTREGA",4,2,0,0],["BABAHOYO","LAARCOURIER",8,3,0,0],["BABAHOYO","GINTRACOM",3,3,0,0],["BABAHOYO","SERVIENTREGA",6,6,0,0],["RESTO DEL PAÍS","LAARCOURIER",338,185,10,117],["RESTO DEL PAÍS","GINTRACOM",101,60,8,22],["RESTO DEL PAÍS","SERVIENTREGA",337,204,4,233]],
+ pr:[["ASTAXANTHIN PRIV SOCIEDAD",448,223,4,0],["CARDO MARIANO",430,178,17,0],["VASCU FLOW CAYENNE PEPPER PIMIENTA CAYEN",135,127,0,0],["GAFAS BLUETOOH PR",130,130,0,0],["Shampoo Cubre Canas Dexe Argan",106,57,0,0],["EJERCITADOR PELVICO (Pantalla digital)",48,15,0,0],["MASAJEADOR DE CUELLO",37,12,0,0],["BOXER PARA HOMBRE BOX CONTROL",36,5,1,0],["JABON DE HENNA",27,13,0,0],["ASTAXANTHIN PRIV",17,14,0,0],["CARDO MARIANO 90caps",11,8,0,0],["Clean Berberine gotas Glucotone",5,7,0,0],["Astaxanthin",6,2,0,0],["CEPILLO VIRAL",4,0,0,0],["DESTAPACAÑOS WILD TORNADO",3,1,0,0],["MAGNESIUM CITRATE KIDS",2,1,0,0],["CALCITRIN GOLD",1,1,0,0],["Shampoo Nippori 300ml ORIGINAL",1,0,0,0]]};
+
+let DS=null,fl={},masked=false;
+const P=()=>({U:+$('pU').value||0,D:+$('pD').value||0,M:(+$('pM').value||0)/100,A:(+$('pA').value||0)/100,N:Math.max(1,+$('pN').value||1),S:Math.max(0,+$('pS').value||0)});
+const NOT_CITY=/^(RESTO|SIN ZONA|OTRAS)/;
+
+// Palanca de producto o ciudad: mover volumen de los grupos en rojo a los grupos en verde.
+function seg(list,p,store,fAvg){
+  const E=q=>q*p.U-fAvg-(1-q)*p.D;
+  for(const g of list){g.raw=g.res?g.ent/g.res:0;g.p=(g.ent+p.S*store)/(g.res+p.S||1);g.E=E(g.p);g.ok=g.res>=p.N;g.st=!g.ok?'low':g.p>=store?'g':g.p<store-.05?'r':'y'}
+  const G=list.filter(g=>g.st==='g'),ge=G.reduce((s,g)=>s+g.ent,0),gr=G.reduce((s,g)=>s+g.res,0),pg=gr?ge/gr:store,Eg=E(pg);
+  let ex=0,ut=0;const recs=[];
+  for(const g of list)if(g.st==='r'&&pg>g.p&&Eg>g.E){const m=g.res*p.M,x=m*(pg-g.p);ex+=x;ut+=m*(Eg-g.E);recs.push({g,ex:x,pg})}
+  const okL=list.filter(g=>g.ok);
+  return{list:list.sort((a,b)=>b.res-a.res),pg,ex,ut,recs,range:okL.length>1?[Math.min(...okL.map(g=>g.raw)),Math.max(...okL.map(g=>g.raw))]:null}
+}
+
+function compute(ds,p){
+  const R=(ds.zc||[]).map(r=>({z:String(r[0]),c:String(r[1]),ent:+r[2]||0,dev:+r[3]||0,nov:+r[4]||0,cur:+r[5]||0}));
+  const car={};for(const r of R){const k=car[r.c]||(car[r.c]={c:r.c,ent:0,dev:0,nov:0,tot:0});k.ent+=r.ent;k.dev+=r.dev;k.nov+=r.nov;k.tot+=r.ent+r.dev+r.nov+r.cur}
+  for(const k of Object.values(car)){const res=k.ent+k.dev+k.nov;k.res=res;k.p=res?k.ent/res:0;k.q=res?k.nov/res:0}
+  const cars=Object.values(car).sort((a,b)=>b.tot-a.tot).map(k=>k.c);
+  const zones={};for(const r of R){const z=zones[r.z]||(zones[r.z]={z:r.z,cells:{},res:0,ent:0});const res=r.ent+r.dev+r.nov;
+    const c=z.cells[r.c]||(z.cells[r.c]={ent:0,dev:0,nov:0,res:0});c.ent+=r.ent;c.dev+=r.dev;c.nov+=r.nov;c.res+=res;z.res+=res;z.ent+=r.ent}
+  const f=c=>(fl[c]??7);let fw=0,fr=0;for(const k of Object.values(car)){fw+=f(k.c)*k.res;fr+=k.res}const fAvg=fr?fw/fr:7;
+  let ent=0,res=0,exC=0,utC=0;const recC=[];
+  for(const z of Object.values(zones)){
+    for(const [c,cell] of Object.entries(z.cells)){const g=car[c];cell.p=(cell.ent+p.S*g.p)/(cell.res+p.S||1);cell.q=(cell.nov+p.S*g.q)/(cell.res+p.S||1);cell.raw=cell.res?cell.ent/cell.res:0;cell.E=cell.p*p.U-f(c)-(1-cell.p)*p.D;cell.ok=cell.res>=p.N}
+    let best=null;for(const [c,cell] of Object.entries(z.cells))if(cell.ok&&(!best||cell.E>z.cells[best].E))best=c;z.best=best;
+    let zx=0,zu=0;const from=[];
+    for(const [c,cell] of Object.entries(z.cells)){if(best&&c!==best){const b=z.cells[best];if(b.E>cell.E&&b.p>cell.p){const m=cell.res*p.M*p.A;zx+=m*(b.p-cell.p);zu+=m*(b.E-cell.E);from.push({c,share:z.res?cell.res/z.res:0})}}}
+    ent+=z.ent;res+=z.res;exC+=zx;utC+=zu;
+    if(zx>0)recC.push({z:z.z,from:from.sort((a,b)=>b.share-a.share),best,raw:z.res?z.ent/z.res:0,after:z.res?(z.ent+zx)/z.res:0,ex:zx})}
+  const store=res?ent/res:0;
+  const PR=(ds.pr||[]).map(r=>({k:String(r[0]),ent:+r[1]||0,dev:+r[2]||0,nov:+r[3]||0,cur:+r[4]||0})).map(g=>({...g,res:g.ent+g.dev+g.nov})).filter(g=>g.res>0);
+  const prod=seg(PR,p,store,fAvg);
+  const city=seg(Object.values(zones).filter(z=>!NOT_CITY.test(z.z)).map(z=>({k:z.z,ent:z.ent,res:z.res})),p,store,fAvg);
+  const okCars=Object.values(car).filter(k=>k.res>=p.N);
+  const months=Math.max(1,(ds.days||30)/30.4),ex=exC+prod.ex+city.ex,ut=utC+prod.ut+city.ut;
+  const recs=[...prod.recs.map(r=>({lev:'Producto',key:r.g.k,raw:r.g.raw,after:r.pg,ex:r.ex})),...city.recs.map(r=>({lev:'Ciudad',key:r.g.k,raw:r.g.raw,after:r.pg,ex:r.ex})),...recC.map(r=>({lev:'Transportadora',key:r.z,best:r.best,from:r.from,raw:r.raw,after:r.after,ex:r.ex}))].sort((a,b)=>b.ex-a.ex);
+  const diag=[{n:'Producto',sub:'qué vendes',range:prod.range,ex:prod.ex,has:PR.length>0},{n:'Ciudad',sub:'a dónde lo envías',range:city.range,ex:city.ex,has:city.list.length>0},
+    {n:'Transportadora',sub:'con quién lo envías',range:okCars.length>1?[Math.min(...okCars.map(k=>k.p)),Math.max(...okCars.map(k=>k.p))]:null,ex:exC,has:cars.length>0}];
+  return{cars,car,zones:Object.values(zones).sort((a,b)=>(NOT_CITY.test(a.z)-NOT_CITY.test(b.z))||b.res-a.res),prod,city,recs,diag,months,store,fAvg,
+    now:store,after:res?(ent+ex)/res:0,exM:ex/months,utM:ut/months,res}
+}
+
+// Nombres a mostrar (se pueden ocultar para presentar en público)
+let alias={};
+function setAlias(r){alias={};r.prod.list.forEach((g,i)=>alias[g.k]='Producto '+(i+1))}
+const pn=k=>masked?(alias[k]||'Producto'):k;
+
+function heatColor(p){const s=[[.50,[244,166,166]],[.65,[255,224,138]],[.78,[159,230,201]],[.90,[0,191,255]]];if(p<=s[0][0])return s[0][1];for(let i=1;i<s.length;i++){if(p<=s[i][0]){const [a,ca]=s[i-1],[b,cb]=s[i],t=(p-a)/(b-a);return ca.map((v,j)=>Math.round(v+(cb[j]-v)*t))}}return s[s.length-1][1]}
+const STL={g:'Escalar',y:'Vigilar',r:'Frenar',low:'Pocos datos'};
+
+function render(){
+  if(!DS)return;const p=P(),r=compute(DS,p);setAlias(r);
+  $('chSrc').innerHTML='Fuente: <b>'+esc(DS.label)+'</b>';$('chSrc').className='chip'+(DS.kind==='live'?' live':'');
+  $('chPer').innerHTML='Periodo: <b>'+esc(DS.desde)+' a '+esc(DS.hasta)+'</b>';
+  $('chVol').innerHTML='<b>'+nf(r.res)+'</b> pedidos resueltos'+(DS.extra?' · '+esc(DS.extra):'');
+  $('kEf').innerHTML=esc(pc(r.now))+' → <em>'+esc(pc(r.after))+'</em>';$('kEx').innerHTML='<em>+'+esc(nf(r.exM))+'</em>';
+  $('kNv').innerHTML='<em>−'+esc(nf(r.exM))+'</em>';$('kUt').innerHTML='<em>+$'+esc(nf(r.utM))+'</em>';
+  $('kNote').textContent='Escenario prudente: '+nf(p.M*100)+'% del volumen movible; en transportadora, '+nf(p.A*100)+'% de la diferencia atribuida a ella. Promedio por mes sobre '+nf(r.months,1)+' meses leídos. Cada entrega recuperada es una devolución menos.';
+  // Diagnóstico
+  const mx=Math.max(...r.diag.map(d=>d.ex),.0001),top=r.diag.reduce((a,b)=>b.ex>a.ex?b:a);
+  $('verdict').innerHTML=top.ex/r.months<1?'No encontré una fuga clara con estos supuestos.':'Tu fuga principal está en <em>'+esc(top.n.toLowerCase())+'</em>'+(top.range?': entre tu mejor y tu peor '+esc(top.n.toLowerCase())+' hay '+esc(nf((top.range[1]-top.range[0])*100))+' puntos de efectividad.':'.');
+  $('diag').innerHTML=r.diag.map(d=>'<div class="drow"><div class="lab">'+esc(d.n)+'<small>'+esc(d.sub)+'</small></div><div class="trk'+(d===top&&d.ex>0?' top':'')+'"><i style="width:'+(d.ex/mx*100).toFixed(1)+'%"></i></div><div class="val">+'+esc(nf(d.ex/r.months))+' / mes<br><small class="note">'+(d.has?(d.range?'de '+esc(pc(d.range[0]))+' a '+esc(pc(d.range[1])):'pocos datos'):'sin datos')+'</small></div></div>').join('');
+  // Productos
+  const pl=r.prod.list.slice(0,+$('pMax').value);
+  $('prods').innerHTML='<thead><tr><th>Producto</th><th class="n">Resueltos</th><th class="n">Efectividad real</th><th class="n">Devoluciones</th><th class="n">Valor por pedido despachado</th><th>Qué hacer</th></tr></thead><tbody>'+
+   (pl.length?pl.map(g=>'<tr><td><b>'+esc(pn(g.k))+'</b></td><td class="n">'+esc(nf(g.res))+'</td><td class="n">'+esc(pc(g.raw))+'</td><td class="n">'+esc(nf(g.dev))+'</td><td class="n'+(g.E<0?'" style="color:var(--red);font-weight:700':'')+'">'+esc(usd(g.E))+'</td><td><span class="st '+g.st+'">'+STL[g.st]+'</span></td></tr>').join(''):'<tr><td colspan="6" class="note">Estos datos no traen el producto de cada pedido.</td></tr>')+'</tbody>';
+  // Mapa ciudad × transportadora
+  const zs=r.zones.slice(0,+$('zMax').value);
+  let h='<thead><tr><th>Ciudad</th>'+r.cars.map(c=>'<th class="n" style="text-align:center">'+esc(c)+'<br><small>tienda '+esc(pc(r.car[c].p))+'</small></th>').join('')+'</tr></thead><tbody>';
+  h+=zs.map(z=>'<tr><td class="z">'+esc(z.z)+'<br><small class="note">'+esc(nf(z.res))+' pedidos</small></td>'+r.cars.map(c=>{const cell=z.cells[c];if(!cell||!cell.res)return'<td class="c" style="background:transparent"><small class="note">—</small></td>';
+    const [R,G,B]=heatColor(cell.raw);return'<td class="c'+(c===z.best?' best':'')+(cell.ok?'':' low')+'" style="background:rgb('+R+','+G+','+B+');color:#0B1426" title="'+esc(c+': '+cell.ent+' entregadas, '+cell.dev+' devoluciones, '+cell.nov+' novedades')+'"><b>'+(c===z.best?'★ ':'')+esc(pc(cell.raw))+'</b><small>'+esc(nf(cell.ent))+' de '+esc(nf(cell.res))+'</small></td>'}).join('')+'</tr>').join('');
+  $('heat').innerHTML=h+'</tbody>';
+  // Qué cambiar
+  const what=x=>x.lev==='Producto'?'Frenar <b>'+esc(pn(x.key))+'</b>: pausa o ajusta su pauta y pasa ese presupuesto a tus productos en verde.':x.lev==='Ciudad'?'Bajar la pauta en <b>'+esc(x.key)+'</b> y moverla a tus ciudades en verde.':'<b>'+esc(x.key)+'</b>: pasar a ★ '+esc(x.best)+' los pedidos de '+x.from.map(f=>esc(f.c)+' <span class="tag">'+esc(nf(f.share*100))+'%</span>').join(' ');
+  $('recs').innerHTML='<thead><tr><th>Palanca</th><th>Qué hacer</th><th class="n">Hoy</th><th class="n">Con el cambio</th><th class="n">Entregas extra / mes</th></tr></thead><tbody>'+
+   (r.recs.length?r.recs.map(x=>'<tr><td><span class="tag">'+esc(x.lev)+'</span></td><td>'+what(x)+'</td><td class="n">'+esc(pc(x.raw))+'</td><td class="n up">'+esc(pc(x.after))+'</td><td class="n up">+'+esc(nf(x.ex/r.months,1))+'</td></tr>').join(''):'<tr><td colspan="5" class="note">No hay cambios que suban entregas con estos supuestos.</td></tr>')+'</tbody>';
+  $('fletes').innerHTML='<p class="note" style="margin:12px 0 4px">Flete de ida promedio por transportadora (USD). Si es igual para todas, decide la efectividad.</p>'+r.cars.map(c=>'<label class="f">'+esc(c)+'<input type="number" step="0.25" data-c="'+esc(c)+'" value="'+esc(fl[c]??7)+'"></label>').join('');
+  for(const i of document.querySelectorAll('#fletes input'))i.addEventListener('change',e=>{fl[e.target.dataset.c]=+e.target.value;save();render()});
+  if(DS.pend&&DS.pend.length){const zm=Object.fromEntries(r.zones.map(z=>[z.z,z])),pm=Object.fromEntries(r.prod.list.map(g=>[g.k,g]));
+    const L=DS.pend.map(o=>{const z=zm[o.z],g=pm[o.prod];let best=null,d=0;if(z&&z.best&&z.best!==o.c){const a=z.cells[o.c],b=z.cells[z.best];d=b.p-(a?a.p:r.car[o.c]?.p||0);if(d>0)best=z.best}const red=g&&g.st==='r';return best||red?{...o,best,d,red}:null}).filter(Boolean).sort((a,b)=>(b.red-a.red)||(b.d-a.d)).slice(0,60);
+    $('pendBox').hidden=!L.length;$('pend').innerHTML='<thead><tr><th>Pedido</th><th>Ciudad</th><th>Producto</th><th>Va con</th><th>Sugerencia</th></tr></thead><tbody>'+L.map(o=>'<tr><td>'+esc(o.id)+'</td><td>'+esc(o.z)+'</td><td>'+esc(o.prod?pn(o.prod):'—')+(o.red?' <span class="st r">Frenar</span>':'')+'</td><td>'+esc(o.c)+'</td><td>'+(o.best?'<b>★ '+esc(o.best)+'</b> <span class="up">+'+esc(nf(o.d*100,1))+' pts</span>':'Revisa la pauta de este producto')+'</td></tr>').join('')+'</tbody>'}else $('pendBox').hidden=true;
+  window.__fuga=r;
+}
+
+function summary(){const r=window.__fuga;if(!r)return'';const L=['FUGA DE ENTREGAS · '+DS.label+' · '+DS.desde+' a '+DS.hasta,'Efectividad real: '+pc(r.now)+' → '+pc(r.after)+' | +'+nf(r.exM)+' entregas/mes | −'+nf(r.exM)+' devoluciones/mes',
+  'Diagnóstico: '+r.diag.map(d=>d.n+' +'+nf(d.ex/r.months)+'/mes').join(' · '),''];
+  for(const x of r.recs.slice(0,15))L.push('• '+(x.lev==='Producto'?'Frenar '+pn(x.key)+' y pasar su pauta a productos en verde':x.lev==='Ciudad'?'Bajar la pauta en '+x.key:x.key+': pasar a '+x.best+' los pedidos de '+x.from.map(f=>f.c).join(', '))+' ('+pc(x.raw)+' → '+pc(x.after)+', +'+nf(x.ex/r.months,1)+'/mes)');return L.join('\n')}
+
+function save(){try{localStorage.setItem('fuga-p',JSON.stringify({U:$('pU').value,D:$('pD').value,M:$('pM').value,A:$('pA').value,N:$('pN').value,S:$('pS').value,fl,masked}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('fuga-p')||'null');if(s){for(const k of['U','D','M','A','N','S'])if(s[k]!=null)$('p'+k).value=s[k];fl=s.fl||{};masked=!!s.masked;$('mask').checked=masked}}catch(e){}}
+
+function setSrc(ds,btn){DS=ds;for(const b of['bReal','bLive','bPaste'])$(b).classList.toggle('on',b===btn);render()}
+
+// ---------- Lectura de pedidos (en vivo o pegados) ----------
+function flat(o,pre='',out={},d=0){if(o&&typeof o==='object'&&!Array.isArray(o)&&d<3){for(const[k,v]of Object.entries(o)){const key=(pre?pre+'.':'')+k.toLowerCase();if(v&&typeof v==='object'&&!Array.isArray(v))flat(v,key,out,d+1);else if(v!=null&&typeof v!=='object')out[key]=v}}return out}
+const BAD=/warehouse|bodega|supplier|proveedor|origin|origen|user\.|seller|vendedor/;
+function pick(f,pats){const ks=Object.keys(f);for(const re of pats){const k=ks.find(k=>!BAD.test(k)&&re.test(k));if(k!=null&&String(f[k]).trim())return String(f[k]).trim()}return''}
+const PAT={car:[/(^|\.)(transportadora|shipping_company|distribution_company|carrier|courier)(\.name|\.nombre)?$/,/transport|carrier|courier|shipping_company|distribution_company/],
+ dep:[/(^|\.)(department|departamento|state|provincia|province|region)(\.name|\.nombre)?$/,/depart|provinc|state_name/],
+ city:[/(^|\.)(city|ciudad|municipio|city_name)(\.name|\.nombre)?$/,/city|ciudad/],
+ st:[/(^|\.)(status|estado|order_status)(\.name|\.nombre)?$/,/status|estado/],id:[/^(id|order_id|orden_id|order_number|numero)$/],
+ prod:[/(^|\.)(product\.name|product\.nombre|producto\.nombre|product_name|nombre_producto)$/,/(^|\.)(name|nombre|title|titulo|producto)$/]};
+const ITEMS=/^(orderdetails|order_details|details|detalles|products|productos|items|line_items|lineitems|order_items)$/i;
+function prodOf(o){if(o&&typeof o==='object')for(const[k,v]of Object.entries(o))if(Array.isArray(v)&&v.length&&ITEMS.test(k)&&v[0]&&typeof v[0]==='object'){const n=pick(flat(v[0]),PAT.prod);if(n)return n.toUpperCase()}
+  return pick(flat(o),[PAT.prod[0]]).toUpperCase()}
+function cls(s){s=String(s).toUpperCase();if(/NO ENTREG|NOVEDAD|INCIDEN|REPROGRAM/.test(s))return'nov';if(/ENTREGAD/.test(s))return'ent';if(/DEVOLU|DEVUELT|RETORN|RECHAZ/.test(s))return'dev';if(/CANCEL|ANULAD/.test(s))return'can';if(/PENDIENTE|CONFIRMA/.test(s))return'pen';return'cur'}
+function findRows(p,d=0){if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){return[]}}if(Array.isArray(p))return p.filter(x=>x&&typeof x==='object');if(p&&typeof p==='object'&&d<4){for(const k of['data','orders','objects','items','results','rows','ordenes','pedidos'])if(Array.isArray(p[k]))return p[k];for(const v of Object.values(p)){const r=findRows(v,d+1);if(r.length)return r}}return[]}
+function aggregate(orders,zoneBy){const agg={},pa={},pend=[],unk={};let used=0;
+  for(const o of orders){const f=flat(o);const c=(pick(f,PAT.car)||'SIN TRANSPORTADORA').toUpperCase();const z=((zoneBy==='city'?pick(f,PAT.city):'')||pick(f,PAT.dep)||pick(f,PAT.city)||'SIN ZONA').toUpperCase();
+    const pr=prodOf(o);const st=pick(f,PAT.st);const k=cls(st);if(k==='cur')unk[st]=(unk[st]||0)+1;used++;
+    if(k==='pen'){const id=pick(f,PAT.id);if(id)pend.push({id:'#'+id,z,c,prod:pr});continue}if(k==='can')continue;
+    const i={ent:2,dev:3,nov:4,cur:5}[k];const a=agg[z+'|'+c]||(agg[z+'|'+c]=[z,c,0,0,0,0]);a[i]++;
+    if(pr){const b=pa[pr]||(pa[pr]=[pr,0,0,0,0]);b[i-1]++}}
+  return{rows:Object.values(agg),pr:Object.values(pa),pend,unk,used}}
+
+// ---------- En vivo con dropi-mcp ----------
+let mcp=null,stop=false,schema=null;
+const log=m=>{const l=$('lLog');l.textContent+=m+'\n';l.scrollTop=l.scrollHeight};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const range=()=>{const h=new Date(),d=new Date();d.setDate(d.getDate()-(+$('lDays').value));return[ymd(d),ymd(h)]};
+const KEYS={from:/(^|_)(from|desde|start|since|inicio|initial)|date_?from|start_?date|fecha_?(desde|inicio)/i,to:/(^|_)(to|hasta|end|until|fin|final)$|date_?to|end_?date|fecha_?(hasta|fin)/i,page:/^(page|pagina|page_number)$/i,off:/^(offset|start|skip)$/i,lim:/(limit|per_?page|page_?size|size|cuantos|result_?number)/i};
+function buildInput(){const[desde,hasta]=range();const props=schema?.inputSchema?.properties||{};const ks=Object.keys(props);const inp={};const find=re=>ks.find(k=>re.test(k));
+  const fk=find(KEYS.from),tk=find(KEYS.to),pk=find(KEYS.page),ok=find(KEYS.off),lk=find(KEYS.lim);
+  const fmt=k=>(props[k]?.format==='date-time'?(k===tk?hasta+'T23:59:59':desde+'T00:00:00'):(k===tk?hasta:desde));
+  if(fk)inp[fk]=fmt(fk);if(tk)inp[tk]=fmt(tk);if(lk)inp[lk]=Math.min(100,props[lk]?.maximum||100);if(pk)inp[pk]=1;if(ok&&!pk)inp[ok]=0;
+  for(const k of(schema?.inputSchema?.required||[]))if(!(k in inp))inp[k]=props[k]?.default??props[k]?.enum?.[0]??'';
+  return{inp,pk,ok,lk,missing:!fk||!tk}}
+function errText(e){const c=e&&e.code;return({server_not_connected:'No encuentro el conector "dropi-mcp". Agrégalo en claude.ai → Configuración → Conectores con la URL https://mcp.dropi.co/mcp y ese nombre exacto.',needs_reauth:'Tu sesión de Dropi venció. Reconecta dropi-mcp en claude.ai → Configuración → Conectores.',selection_required:'Tienes más de un conector con ese nombre: elige uno cuando claude.ai te lo pida.',not_in_manifest:'No diste permiso a esta página para usar dropi-mcp, o la herramienta no existe con ese nombre.',approval_required:'Falta tu aprobación: vuelve a pulsar "Leer mis pedidos" y acepta.',blocked_by_policy:'Tu organización bloquea esta herramienta.',response_too_large:'La respuesta fue muy grande; bajo el tamaño de página.',server_unavailable:'Dropi no respondió a tiempo.',tool_error:'Dropi respondió con un error: '+(e.message||'')})[c]||('Error '+(c||'')+': '+(e&&e.message||e))}
+async function call(tool,input){try{return(await mcp.callTool(SERVER,tool,input,{cache:false})).payload}catch(e){if(e&&e.retryable){await new Promise(r=>setTimeout(r,(e.retryAfterMs||1500)+Math.random()*800));return(await mcp.callTool(SERVER,tool,input,{cache:false})).payload}throw e}}
+
+async function openLive(){$('liveSec').hidden=false;$('pasteSec').hidden=true;$('liveSec').scrollIntoView({behavior:'smooth'});
+  if(!mcp){log('Buscando el conector… (solo funciona abierta en claude.ai con tu sesión)');mcp=await (window.claude&&window.claude.use?window.claude.use('mcp'):Promise.resolve(null)).catch(()=>null)}
+  if(!mcp){log('El modo en vivo no está disponible en esta vista. Abre la página en claude.ai con tu cuenta o usa "Pegar resultado de Claude".');return}
+  try{const lt=await mcp.listTools(SERVER);const s=lt.servers[0];if(!s){log(errText({code:'server_not_connected'}));return}log('Conector encontrado: '+s.server+' · herramientas: '+s.tools.map(t=>t.name).join(', '))}catch(e){log(errText(e))}
+  try{schema=await mcp.describeTool(SERVER,'list_orders')}catch(e){schema=null}
+  const b=buildInput();$('lIn').value=JSON.stringify(b.inp,null,2);if(!schema)log('Aún no leo el esquema de list_orders: se leerá al aceptar el permiso.')}
+
+async function runLive(){stop=false;$('lGo').disabled=true;$('lStop').disabled=false;$('lBar').style.width='3%';
+  try{
+    try{const st=await call('list_statuses',{});log('Estados de Dropi leídos: '+findRows(st).length)}catch(e){log('list_statuses: '+errText(e));if(['server_not_connected','needs_reauth','not_in_manifest','approval_required','blocked_by_policy'].includes(e&&e.code))throw e}
+    if(!schema){try{schema=await mcp.describeTool(SERVER,'list_orders');$('lIn').value=JSON.stringify(buildInput().inp,null,2)}catch(e){log('Sin esquema de list_orders: uso la entrada del cuadro Avanzado.')}}
+    const meta=buildInput();if(meta.missing&&schema)log('Aviso: no identifiqué los campos de fecha; revisa el cuadro Avanzado.');
+    let base;try{base=JSON.parse($('lIn').value||'{}')}catch(e){log('La entrada de list_orders no es JSON válido.');throw e}
+    let lim=meta.lk?(+base[meta.lk]||100):100;const all=[];let page=1,prevFirst=null;
+    while(!stop&&page<=400){const inp={...base};if(meta.pk)inp[meta.pk]=page;else if(meta.ok)inp[meta.ok]=(page-1)*lim;if(meta.lk)inp[meta.lk]=lim;
+      let pay;try{pay=await call('list_orders',inp)}catch(e){if(e&&e.code==='response_too_large'&&lim>10&&meta.lk){lim=Math.floor(lim/2);log('Respuesta grande: bajo a '+lim+' por página.');continue}throw e}
+      const rows=findRows(pay);const first=rows[0]&&JSON.stringify(flat(rows[0])).slice(0,120);if(!rows.length||first===prevFirst)break;prevFirst=first;all.push(...rows);
+      log('Página '+page+': '+rows.length+' pedidos (total '+all.length+')');$('lBar').style.width=Math.min(95,5+page*2)+'%';
+      if((!meta.pk&&!meta.ok)||rows.length<lim)break;page++;await new Promise(r=>setTimeout(r,150))}
+    if(!all.length){log('No llegaron pedidos en ese periodo.');return}
+    const[desde,hasta]=range();const g=aggregate(all,$('lZone').value);
+    const unk=Object.entries(g.unk).sort((a,b)=>b[1]-a[1]).slice(0,6);if(unk.length)log('Estados contados como "en curso": '+unk.map(([k,v])=>k+' ('+v+')').join(', '));
+    log('Listo: '+g.used+' pedidos leídos, '+g.rows.length+' combinaciones ciudad × transportadora, '+g.pr.length+' productos, '+g.pend.length+' por despachar. No se guardó nada.');
+    setSrc({label:'En vivo · mi cuenta Dropi',kind:'live',desde,hasta,days:+$('lDays').value,extra:nf(g.used)+' pedidos leídos',zc:g.rows,pr:g.pr,pend:g.pend},'bLive');$('lBar').style.width='100%';
+  }catch(e){log(errText(e))}finally{$('lGo').disabled=false;$('lStop').disabled=true}}
+
+// ---------- Pegar ----------
+const PROMPT=`Eres "Fuga de Entregas". Usa el conector dropi-mcp SOLO con herramientas de lectura. Nunca llames create_order ni crees pedidos.
+1. Llama list_statuses y list_carriers para conocer los estados y las transportadoras de mi cuenta.
+2. Llama list_orders de los últimos 60 días, página por página hasta terminar (máximo 90 días por llamada).
+3. No muestres ni guardes nombres, teléfonos, direcciones ni correos de compradores.
+4. Cuenta por pedido (sin cancelados): entregadas, devoluciones, novedades abiertas y en curso.
+5. Agrupa de dos formas: (a) ciudad de destino × transportadora; (b) producto principal del pedido.
+6. Para las 5 ciudades con más pedidos usa quote_shipping y trae el flete de cada transportadora.
+7. Responde primero SOLO este JSON:
+{"periodo":{"desde":"AAAA-MM-DD","hasta":"AAAA-MM-DD"},"filas":[{"zona":"","transportadora":"","entregadas":0,"devoluciones":0,"novedades":0,"en_curso":0}],"productos":[{"producto":"","entregadas":0,"devoluciones":0,"novedades":0,"en_curso":0}],"fletes":{"TRANSPORTADORA":0}}
+8. Después, en 5 líneas: dónde se me caen más las entregas (producto, ciudad o transportadora) y qué cambiar primero.`;
+function usePaste(){const m=$('pasteMsg');let j;try{const t=$('pasteIn').value.trim();j=JSON.parse(t.slice(t.indexOf(t.trim()[0]==='['?'[':'{')))}catch(e){m.className='warn err';m.textContent='No es un JSON válido. Copia solo el bloque JSON que te dio Claude.';return}
+  let rows=[],pr=[],pend=[],desde=j.periodo?.desde||'',hasta=j.periodo?.hasta||'';
+  if(Array.isArray(j.filas)){rows=j.filas.map(f=>[String(f.zona||'SIN ZONA').toUpperCase(),String(f.transportadora||'SIN TRANSPORTADORA').toUpperCase(),f.entregadas,f.devoluciones,f.novedades,f.en_curso]);
+    if(Array.isArray(j.productos))pr=j.productos.map(f=>[String(f.producto||'SIN PRODUCTO'),f.entregadas,f.devoluciones,f.novedades,f.en_curso])}
+  else{const g=aggregate(findRows(j),'city');rows=g.rows;pr=g.pr;pend=g.pend}
+  if(!rows.length){m.className='warn err';m.textContent='No encontré filas ni pedidos en ese JSON.';return}
+  if(j.fletes&&typeof j.fletes==='object')for(const[k,v]of Object.entries(j.fletes))if(isFinite(+v))fl[String(k).toUpperCase()]=+v;
+  const days=desde&&hasta?Math.max(1,Math.round((new Date(hasta)-new Date(desde))/864e5)+1):60;
+  setSrc({label:'Pegado desde Claude + MCP',kind:'live',desde:desde||'¿?',hasta:hasta||'¿?',days,extra:'',zc:rows,pr,pend},'bPaste');m.className='warn ok';m.textContent='Listo: '+rows.length+' filas y '+pr.length+' productos cargados.';window.scrollTo({top:0,behavior:'smooth'})}
+
+async function copy(t,el){try{await navigator.clipboard.writeText(t);el.textContent='Copiado.'}catch(e){el.textContent='Tu navegador no dejó copiar: selecciona y copia a mano.'}}
+
+$('bReal').addEventListener('click',()=>{$('liveSec').hidden=true;$('pasteSec').hidden=true;setSrc(REAL,'bReal')});
+$('bLive').addEventListener('click',openLive);$('lGo').addEventListener('click',runLive);$('lStop').addEventListener('click',()=>{stop=true;log('Deteniendo…')});
+$('bPaste').addEventListener('click',()=>{$('pasteSec').hidden=false;$('liveSec').hidden=true;$('pasteSec').scrollIntoView({behavior:'smooth'})});
+$('bUse').addEventListener('click',usePaste);$('bPrompt').addEventListener('click',()=>copy(PROMPT,$('promptMsg')));$('bCopy').addEventListener('click',()=>copy(summary(),$('copyMsg')));
+for(const id of['pU','pD','pM','pA','pN','pS'])$(id).addEventListener('input',()=>{save();render()});
+$('zMax').addEventListener('change',render);$('pMax').addEventListener('change',render);
+$('mask').addEventListener('change',e=>{masked=e.target.checked;save();render()});
+$('lDays').addEventListener('change',()=>{if(schema)$('lIn').value=JSON.stringify(buildInput().inp,null,2)});
+load();setSrc(REAL,'bReal');
+}
+</script>
+</body>
+</html>
